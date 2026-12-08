@@ -6,6 +6,7 @@ Logex - Base class for Logex objects
 Atom  - Atomic predicate (terminal/leaf node)
 And   - Combination for binary AND expression (internal/branch node)
 Or    - Combination for binary OR  expression (internal/branch node)
+Xor   - Combination for binary XOR expression (internal/branch node)
 Not   - Wrapper     for unary  NOT expression (internal/branch node)
 """
 
@@ -35,6 +36,9 @@ class Logex:
 
     def __or__(self, other: Logex) -> Or:
         return Or(self, other)
+
+    def __xor__(self, other: Logex) -> Xor:
+        return Xor(self, other)
 
     def __invert__(self) -> Not:
         return Not(self)
@@ -73,6 +77,13 @@ class Or(Logex):
 
 
 @dataclass(frozen=True, repr=False, eq=False)
+class Xor(Logex):
+    """Internal Logex node for binary XOR expression."""
+    left: Logex
+    right: Logex
+
+
+@dataclass(frozen=True, repr=False, eq=False)
 class Not(Logex):
     """Wrapper Logex node for unary NOT expression."""
     inner: Logex
@@ -88,6 +99,8 @@ def _evaluate(node: Logex, value: Any) -> bool:
             return _evaluate(l, value) and _evaluate(r, value)
         case Or(left=l, right=r):
             return _evaluate(l, value) or _evaluate(r, value)
+        case Xor(left=l, right=r):
+            return _evaluate(l, value) != _evaluate(r, value)
         case Not(inner=i):
             return not _evaluate(i, value)
         case _:
@@ -103,6 +116,8 @@ def _format(node: Logex) -> str:
             return f"{_format(l)} & {_format(r)}"
         case Or(left=l, right=r):
             return f"{_format(l)} | {_format(r)}"
+        case Xor(left=l, right=r):
+            return f"{_format(l)} ^ {_format(r)}"
         case Not(inner=i):
             return f"~{_format(i)}"
         case _:
