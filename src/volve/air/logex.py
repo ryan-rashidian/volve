@@ -59,7 +59,9 @@ class Atom(Logex):
     desc: string representation
     """
     predicate: Callable[[Any], bool]
-    desc: str
+    # Build the repr here maybe? even in REPL source will exist in env?
+    # Parsing the AST of the predicate fails if it's a bytecode object
+    desc: str = "<no desc>"
 
 
 @dataclass(frozen=True, repr=False, eq=False)
