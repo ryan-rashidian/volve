@@ -1,30 +1,24 @@
-"""Logex (Logical Expressions).
+"""Logex (Logical Expressions)
 
-Logex is the base class for a tree structure of nodes similar to an AST:
+Logex is internally represented as an expression tree of nodes.
+
 Logex - Base class for Logex objects
-And   - Composite predicate for binary AND expression (internal/branch node)
-Or    - Composite predicate for binary OR  expression (internal/branch node)
-Not   - Atomic    predicate for unary  NOT expression (internal/branch node)
+Atom  - Atomic predicate (terminal/leaf node)
+And   - Combination for binary AND expression (internal/branch node)
+Or    - Combination for binary OR  expression (internal/branch node)
+Not   - Wrapper     for unary  NOT expression (internal/branch node)
 """
 
-# Postpone annotation evaluation: methods inside `Logex` annotate with `Logex`,
-# which does not exist yet while the class body runs on Python 3.11-3.13.
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 
-class Logex(ABC):
-    """Logex base class"""
+class Logex:
+    """Base class for all logical expression nodes."""
     __hash__ = object.__hash__
-
-    @abstractmethod
-    def __call__(self, value: object) -> bool:
-        pass
-
-    @abstractmethod
-    def copy(self) -> Logex:
-        pass
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Logex):
@@ -36,57 +30,81 @@ class Logex(ABC):
             return NotImplemented
         return not self(other)
 
-    def __and__(self, other: Logex) -> Logex:
+    def __and__(self, other: Logex) -> And:
         return And(self, other)
 
-    def __or__(self, other: Logex) -> Logex:
+    def __or__(self, other: Logex) -> Or:
         return Or(self, other)
 
-    def __invert__(self) -> Logex:
+    def __invert__(self) -> Not:
         return Not(self)
 
+    def __call__(self, value: Any) -> bool:
+        return _evaluate(self, value)
 
+    def __repr__(self) -> str:
+        return _format(self)
+
+# --- Logex node dataclasses (Atom, And, Or, Not) ---
+
+@dataclass(frozen=True, repr=False, eq=False)
+class Atom(Logex):
+    """Terminal Logex node.
+
+    predicate: single parameter lambda
+    desc: string representation
+    """
+    predicate: Callable[[Any], bool]
+    desc: str
+
+
+@dataclass(frozen=True, repr=False, eq=False)
 class And(Logex):
-    """Binary AND pairing of Logex objects."""
-    def __init__(self, left: Logex, right: Logex) -> None:
-        self._left, self._right = left, right
-
-    def __call__(self, value: object) -> bool:
-        return self._left(value) and self._right(value)
-
-    def __repr__(self) -> str:
-        return f"{self._left} & {self._right}"
-
-    def copy(self) -> Logex:
-        return And(self._left, self._right)
+    """Internal Logex node for binary AND expression."""
+    left: Logex
+    right: Logex
 
 
+@dataclass(frozen=True, repr=False, eq=False)
 class Or(Logex):
-    """Binary OR pairing of Logex objects."""
-    def __init__(self, left, right) -> None:
-        self._left, self._right = left, right
-
-    def __call__(self, value: object) -> bool:
-        return self._left(value) or self._right(value)
-
-    def __repr__(self) -> str:
-        return f"{self._left} | {self._right}"
-
-    def copy(self) -> Logex:
-        return Or(self._left, self._right)
+    """Internal Logex node for binary OR expression."""
+    left: Logex
+    right: Logex
 
 
+@dataclass(frozen=True, repr=False, eq=False)
 class Not(Logex):
-    """Unary NOT Logex object wrapper."""
-    def __init__(self, inner) -> None:
-        self._inner = inner
+    """Wrapper Logex node for unary NOT expression."""
+    inner: Logex
 
-    def __call__(self, value: object) -> bool:
-        return not self._inner(value)
+# --- Logex internal functions ---
 
-    def __repr__(self) -> str:
-        return f"~{self._inner}"
+def _evaluate(node: Logex, value: Any) -> bool:
+    """Evaluate Logex nodes; Recursively evaluate internal nodes."""
+    match node:
+        case Atom(predicate=predicate):
+            return predicate(value)
+        case And(left=l, right=r):
+            return _evaluate(l, value) and _evaluate(r, value)
+        case Or(left=l, right=r):
+            return _evaluate(l, value) or _evaluate(r, value)
+        case Not(inner=i):
+            return not _evaluate(i, value)
+        case _:
+            raise TypeError(f"Logex - Unknown node: {node!r}")
 
-    def copy(self) -> Logex:
-        return Not(self._inner)
+
+def _format(node: Logex) -> str:
+    """Return formatted string representation for a Logex."""
+    match node:
+        case Atom(desc=desc):
+            return f"({desc})"
+        case And(left=l, right=r):
+            return f"{_format(l)} & {_format(r)}"
+        case Or(left=l, right=r):
+            return f"{_format(l)} | {_format(r)}"
+        case Not(inner=i):
+            return f"~{_format(i)}"
+        case _:
+            raise TypeError(f"Logex - Unknown node: {node!r}")
 
