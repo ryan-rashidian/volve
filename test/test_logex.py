@@ -47,9 +47,9 @@ def fn2(x: int) -> bool:
     return x >= 18 and x < 65
 
 
-adult1 = Atom(fn1, "18 <= _ < 65")
-adult2 = Atom(fn2, "18 <= _ < 65")
-adult3 = Atom(lambda x: 18 <= x < 65, "18 <= _ < 65")
+adult1 = Atom(fn1)
+adult2 = Atom(fn2)
+adult3 = Atom(lambda x: 18 <= x < 65)
 
 
 def test_atom_constructor():
