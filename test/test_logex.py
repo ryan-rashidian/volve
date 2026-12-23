@@ -4,10 +4,11 @@ import pytest
 
 from volve.air.logex import Logex, Atom
 from volve.air.nom import Nom
+from volve.air.pod import Pod
 
 _ = Nom()
 
-child = _ < 18
+child: Logex = _ < 18
 senior = _ >= 65
 adult = ~child & ~senior
 not_child = adult | senior
@@ -47,9 +48,9 @@ def fn2(x: int) -> bool:
     return x >= 18 and x < 65
 
 
-adult1 = Atom(fn1)
-adult2 = Atom(fn2)
-adult3 = Atom(lambda x: 18 <= x < 65)
+adult1: Pod = Pod(fn1)
+adult2 = Pod(fn2)
+adult3 = Pod(lambda x: 18 <= x < 65)
 
 
 def test_atom_constructor():
