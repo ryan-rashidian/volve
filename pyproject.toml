@@ -26,3 +26,8 @@ Issues = "https://github.com/chasemolenaar/volve/issues"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+lint.select = ["E", "F", "B", "I", "UP", "SIM"]
+
